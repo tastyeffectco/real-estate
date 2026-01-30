@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Room Photo Verification</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- MENU SCREEN -->
+  <div id="menu-screen" class="screen active">
+    <header class="menu-header">
+      <h1>Room Photo Check</h1>
+      <p class="subtitle">Tap a check to preview it, or run all at once</p>
+      <button id="btn-full-check" class="btn-primary">Run Full Check (All 15)</button>
+    </header>
+
+    <section class="category" data-category="stability">
+      <h2>Stability</h2>
+      <div class="card-grid">
+        <button class="check-card" data-check="1">
+          <span class="card-icon">1</span>
+          <span class="card-name">Phone Level</span>
+          <span class="card-desc">Tilt &lt; 5&deg;</span>
+        </button>
+        <button class="check-card" data-check="2">
+          <span class="card-icon">2</span>
+          <span class="card-name">Hold Steady</span>
+          <span class="card-desc">No shaking</span>
+        </button>
+        <button class="check-card" data-check="3">
+          <span class="card-icon">3</span>
+          <span class="card-name">Phone Upright</span>
+          <span class="card-desc">80-100&deg;</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="category" data-category="lighting">
+      <h2>Lighting</h2>
+      <div class="card-grid">
+        <button class="check-card" data-check="4">
+          <span class="card-icon">4</span>
+          <span class="card-name">Brightness</span>
+          <span class="card-desc">Luminance 60-220</span>
+        </button>
+        <button class="check-card" data-check="5">
+          <span class="card-icon">5</span>
+          <span class="card-name">Not Overexposed</span>
+          <span class="card-desc">Highlights &lt; 10%</span>
+        </button>
+        <button class="check-card" data-check="6">
+          <span class="card-icon">6</span>
+          <span class="card-name">Even Lighting</span>
+          <span class="card-desc">Low variance</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="category" data-category="quality">
+      <h2>Image Quality</h2>
+      <div class="card-grid">
+        <button class="check-card" data-check="7">
+          <span class="card-icon">7</span>
+          <span class="card-name">In Focus</span>
+          <span class="card-desc">Laplacian &gt; 80</span>
+        </button>
+        <button class="check-card" data-check="8">
+          <span class="card-icon">8</span>
+          <span class="card-name">No Motion Blur</span>
+          <span class="card-desc">Frame diff low</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="category" data-category="framing">
+      <h2>Room Framing</h2>
+      <div class="card-grid">
+        <button class="check-card" data-check="9">
+          <span class="card-icon">9</span>
+          <span class="card-name">Ceiling Visible</span>
+          <span class="card-desc">Top edge detected</span>
+        </button>
+        <button class="check-card" data-check="10">
+          <span class="card-icon">10</span>
+          <span class="card-name">Floor Visible</span>
+          <span class="card-desc">Bottom edge</span>
+        </button>
+        <button class="check-card" data-check="11">
+          <span class="card-icon">11</span>
+          <span class="card-name">Left Wall</span>
+          <span class="card-desc">Left edge</span>
+        </button>
+        <button class="check-card" data-check="12">
+          <span class="card-icon">12</span>
+          <span class="card-name">Right Wall</span>
+          <span class="card-desc">Right edge</span>
+        </button>
+        <button class="check-card" data-check="13">
+          <span class="card-icon">13</span>
+          <span class="card-name">Corner Count</span>
+          <span class="card-desc">&ge; 2 edges</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="category" data-category="guidance">
+      <h2>Guidance</h2>
+      <div class="card-grid">
+        <button class="check-card" data-check="14">
+          <span class="card-icon">14</span>
+          <span class="card-name">Grid Overlay</span>
+          <span class="card-desc">Rule of thirds</span>
+        </button>
+        <button class="check-card" data-check="15">
+          <span class="card-icon">15</span>
+          <span class="card-name">Room Coverage</span>
+          <span class="card-desc">&gt; 60% filled</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- CAMERA SCREEN -->
+  <div id="camera-screen" class="screen">
+    <div class="camera-container">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <canvas id="overlay-canvas"></canvas>
+      <canvas id="analysis-canvas" class="hidden"></canvas>
+    </div>
+
+    <div id="status-panel">
+      <div id="status-list"></div>
+    </div>
+
+    <div class="camera-controls">
+      <button id="btn-back" class="btn-round" aria-label="Back">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+      </button>
+      <button id="btn-capture" class="btn-capture" aria-label="Capture" disabled>
+        <span class="capture-ring"></span>
+      </button>
+      <div class="spacer"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
