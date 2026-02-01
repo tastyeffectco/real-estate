@@ -15,6 +15,12 @@ const CHECKS = [
   { id: 13, name: 'Corner Count',     cat: 'framing',   desc: '>= 2 edges' },
   { id: 14, name: 'Grid Overlay',     cat: 'guidance',  desc: 'Rule of thirds' },
   { id: 15, name: 'Room Coverage',    cat: 'guidance',  desc: '> 60% filled' },
+  { id: 16, name: 'Landscape Mode',   cat: 'guidance',  desc: 'Phone sideways' },
+  { id: 17, name: 'Color Balance',    cat: 'lighting',  desc: 'No color cast' },
+  { id: 18, name: 'No Backlight',     cat: 'lighting',  desc: 'No bright windows' },
+  { id: 19, name: 'No Obstruction',   cat: 'quality',   desc: 'Edges clear' },
+  { id: 20, name: 'Lines Straight',   cat: 'framing',   desc: 'Walls vertical' },
+  { id: 21, name: 'Shot Tracker',     cat: 'guidance',  desc: 'Unique angles' },
 ];
 
 const ANALYSIS_W = 320;
@@ -28,6 +34,7 @@ let stream = null;
 let animFrameId = null;
 let lastAnalysisTime = 0;
 let prevGrayFrame = null;    // for motion blur detection
+let capturedAngles = [];     // compass headings of captured shots
 
 // Orientation state
 let orientation = { alpha: 0, beta: 90, gamma: 0 };
@@ -188,8 +195,11 @@ function startAnalysisLoop() {
       results[id] = runCheck(id, imageData, gray);
     });
 
-    // Update capture button
-    const allPass = activeChecks.every(id => results[id].status === 'pass');
+    // Update capture button (shot tracker warn doesn't block capture)
+    const allPass = activeChecks.every(id => {
+      const s = results[id].status;
+      return s === 'pass' || (id === 21 && s === 'warn');
+    });
     btnCapture.disabled = !allPass;
 
     // Draw overlays
@@ -220,6 +230,12 @@ function runCheck(id, imageData, gray) {
     case 13: return checkCornerCount();
     case 14: return { status: 'pass', value: 'ON' };  // grid always drawn
     case 15: return checkCoverage(gray);
+    case 16: return checkLandscape();
+    case 17: return checkColorBalance(imageData);
+    case 18: return checkBacklight(imageData);
+    case 19: return checkObstruction(gray);
+    case 20: return checkLinesStraight();
+    case 21: return checkShotTracker();
     default: return { status: 'checking', value: '?' };
   }
 }
@@ -485,6 +501,140 @@ function checkCoverage(gray) {
   };
 }
 
+// ─── CHECK 16: LANDSCAPE MODE ───────────────────────────
+function checkLandscape() {
+  const isLandscape = window.innerWidth > window.innerHeight;
+  return {
+    status: isLandscape ? 'pass' : 'fail',
+    value: isLandscape ? 'Landscape' : 'Portrait'
+  };
+}
+
+// ─── CHECK 17: COLOR BALANCE ────────────────────────────
+function checkColorBalance(imageData) {
+  const { data } = imageData;
+  const pixels = data.length / 4;
+  let rSum = 0, gSum = 0, bSum = 0;
+  let sampled = 0;
+  for (let i = 0; i < pixels; i += 4) {
+    const j = i * 4;
+    rSum += data[j];
+    gSum += data[j + 1];
+    bSum += data[j + 2];
+    sampled++;
+  }
+  const rAvg = rSum / sampled;
+  const gAvg = gSum / sampled;
+  const bAvg = bSum / sampled;
+  const lum = (rAvg + gAvg + bAvg) / 3;
+
+  const rDev = Math.abs(rAvg - lum);
+  const gDev = Math.abs(gAvg - lum);
+  const bDev = Math.abs(bAvg - lum);
+  const maxDev = Math.max(rDev, gDev, bDev);
+
+  let cast = 'Neutral';
+  if (maxDev > 15) {
+    if (rDev === maxDev) cast = rAvg > lum ? 'Warm' : 'Cool';
+    else if (bDev === maxDev) cast = bAvg > lum ? 'Cool' : 'Warm';
+    else cast = gAvg > lum ? 'Green' : 'Magenta';
+  }
+
+  return {
+    status: maxDev < 20 ? 'pass' : maxDev < 35 ? 'warn' : 'fail',
+    value: cast + ' (' + maxDev.toFixed(0) + ')'
+  };
+}
+
+// ─── CHECK 18: NO BACKLIGHT ────────────────────────────
+function checkBacklight(imageData) {
+  const { data } = imageData;
+  const topRows = Math.floor(ANALYSIS_H * 0.25);
+  let topSum = 0, topCount = 0;
+  let botSum = 0, botCount = 0;
+
+  for (let y = 0; y < ANALYSIS_H; y += 2) {
+    for (let x = 0; x < ANALYSIS_W; x += 2) {
+      const lum = luminanceAt(data, y * ANALYSIS_W + x);
+      if (y < topRows) { topSum += lum; topCount++; }
+      else { botSum += lum; botCount++; }
+    }
+  }
+
+  const topAvg = topSum / topCount;
+  const botAvg = botSum / botCount;
+  const ratio = topAvg / Math.max(botAvg, 1);
+
+  return {
+    status: ratio < 1.8 ? 'pass' : ratio < 2.5 ? 'warn' : 'fail',
+    value: 'Ratio ' + ratio.toFixed(1)
+  };
+}
+
+// ─── CHECK 19: NO OBSTRUCTION ──────────────────────────
+function checkObstruction(gray) {
+  const w = ANALYSIS_W, h = ANALYSIS_H;
+  const cs = Math.floor(Math.min(w, h) * 0.12);
+
+  const corners = [
+    { x0: 0, y0: 0 },
+    { x0: w - cs, y0: 0 },
+    { x0: 0, y0: h - cs },
+    { x0: w - cs, y0: h - cs },
+  ];
+
+  let obstructed = 0;
+  corners.forEach(({ x0, y0 }) => {
+    let sum = 0, sum2 = 0, count = 0;
+    for (let y = y0; y < y0 + cs; y += 2) {
+      for (let x = x0; x < x0 + cs; x += 2) {
+        const v = gray[y * w + x];
+        sum += v;
+        sum2 += v * v;
+        count++;
+      }
+    }
+    const mean = sum / count;
+    const variance = (sum2 / count) - (mean * mean);
+    if (mean < 40 && variance < 200) obstructed++;
+  });
+
+  return {
+    status: obstructed === 0 ? 'pass' : obstructed === 1 ? 'warn' : 'fail',
+    value: obstructed === 0 ? 'Clear' : obstructed + ' corner(s)'
+  };
+}
+
+// ─── CHECK 20: LINES STRAIGHT ──────────────────────────
+function checkLinesStraight() {
+  const tilt = Math.abs(orientation.gamma);
+  return {
+    status: tilt < 3 ? 'pass' : tilt < 7 ? 'warn' : 'fail',
+    value: tilt < 3 ? 'Straight' : tilt.toFixed(1) + '\u00B0 tilt'
+  };
+}
+
+// ─── CHECK 21: SHOT TRACKER ────────────────────────────
+function checkShotTracker() {
+  const heading = orientation.alpha;
+  const count = capturedAngles.length;
+
+  let tooClose = false;
+  for (const prev of capturedAngles) {
+    let diff = Math.abs(heading - prev);
+    if (diff > 180) diff = 360 - diff;
+    if (diff < 30) { tooClose = true; break; }
+  }
+
+  let value = heading.toFixed(0) + '\u00B0 \u00B7 ' + count + ' shot' + (count !== 1 ? 's' : '');
+  if (tooClose) value += ' \u00B7 Similar!';
+
+  return {
+    status: tooClose ? 'warn' : 'pass',
+    value: value
+  };
+}
+
 // ─── DRAW OVERLAYS ──────────────────────────────────────
 function drawOverlays() {
   const w = overlayCanvas.width;
@@ -627,6 +777,9 @@ function renderStatus() {
 
 // ─── CAPTURE ────────────────────────────────────────────
 function capturePhoto() {
+  // Record compass heading for shot tracker
+  capturedAngles.push(orientation.alpha);
+
   // Draw full-res frame to a temp canvas and download
   const tempCanvas = document.createElement('canvas');
   tempCanvas.width = video.videoWidth;

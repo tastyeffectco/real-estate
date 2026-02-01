@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell -Command:*)",
+      "Bash(where:*)",
+      "Bash(powershell -ExecutionPolicy Bypass -File:*)",
+      "Bash(powershell -ExecutionPolicy Bypass -Command \"Stop-Process -Id 25196 -Force; Stop-Process -Id 19112 -Force; Write-Host ''Killed stale native host processes''\")"
+    ]
+  }
+}

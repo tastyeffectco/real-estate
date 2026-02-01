@@ -1,0 +1,18 @@
+{
+  "name": "Room Photo Check",
+  "short_name": "RoomCheck",
+  "description": "Real-time room photo validation for real estate",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

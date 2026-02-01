@@ -1,5 +1,13 @@
 FROM nginx:alpine
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY index.html /usr/share/nginx/html/
 COPY style.css /usr/share/nginx/html/
 COPY app.js /usr/share/nginx/html/
-EXPOSE 80
+COPY manifest.json /usr/share/nginx/html/
+COPY sw.js /usr/share/nginx/html/
+COPY icon.svg /usr/share/nginx/html/
+
+EXPOSE 3000
+
+ENV HOSTNAME="0.0.0.0"

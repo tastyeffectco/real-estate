@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Room Photo Verification</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon.svg">
 </head>
 <body>
 
@@ -13,7 +18,7 @@
     <header class="menu-header">
       <h1>Room Photo Check</h1>
       <p class="subtitle">Tap a check to preview it, or run all at once</p>
-      <button id="btn-full-check" class="btn-primary">Run Full Check (All 15)</button>
+      <button id="btn-full-check" class="btn-primary">Run Full Check (All 21)</button>
     </header>
 
     <section class="category" data-category="stability">
@@ -55,6 +60,16 @@
           <span class="card-name">Even Lighting</span>
           <span class="card-desc">Low variance</span>
         </button>
+        <button class="check-card" data-check="17">
+          <span class="card-icon">17</span>
+          <span class="card-name">Color Balance</span>
+          <span class="card-desc">No color cast</span>
+        </button>
+        <button class="check-card" data-check="18">
+          <span class="card-icon">18</span>
+          <span class="card-name">No Backlight</span>
+          <span class="card-desc">No bright windows</span>
+        </button>
       </div>
     </section>
 
@@ -70,6 +85,11 @@
           <span class="card-icon">8</span>
           <span class="card-name">No Motion Blur</span>
           <span class="card-desc">Frame diff low</span>
+        </button>
+        <button class="check-card" data-check="19">
+          <span class="card-icon">19</span>
+          <span class="card-name">No Obstruction</span>
+          <span class="card-desc">Edges clear</span>
         </button>
       </div>
     </section>
@@ -102,6 +122,11 @@
           <span class="card-name">Corner Count</span>
           <span class="card-desc">&ge; 2 edges</span>
         </button>
+        <button class="check-card" data-check="20">
+          <span class="card-icon">20</span>
+          <span class="card-name">Lines Straight</span>
+          <span class="card-desc">Walls vertical</span>
+        </button>
       </div>
     </section>
 
@@ -117,6 +142,16 @@
           <span class="card-icon">15</span>
           <span class="card-name">Room Coverage</span>
           <span class="card-desc">&gt; 60% filled</span>
+        </button>
+        <button class="check-card" data-check="16">
+          <span class="card-icon">16</span>
+          <span class="card-name">Landscape Mode</span>
+          <span class="card-desc">Phone sideways</span>
+        </button>
+        <button class="check-card" data-check="21">
+          <span class="card-icon">21</span>
+          <span class="card-name">Shot Tracker</span>
+          <span class="card-desc">Unique angles</span>
         </button>
       </div>
     </section>
@@ -148,5 +183,10 @@
   </div>
 
   <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
 </body>
 </html>
